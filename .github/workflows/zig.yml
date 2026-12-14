@@ -20,27 +20,40 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: 
-        - "x86_64-linux"
-        - "x86_64-linux-musl"
-        - "x86_64-macos"
-        - "x86_64-freebsd"
-        - "x86_64-netbsd"
-        - "arm-freebsd"
-        - "arm-netbsd"
-        - "aarch64-linux"
-        - "aarch64-linux-musl"
-        - "aarch64-macos"
-        - "aarch64-freebsd"
-        - "aarch64-netbsd"
-        - "riscv64-linux"
-        - "riscv64-linux-musl"
-        - "riscv64-freebsd"
-        - "loongarch64-linux"
-        - "loongarch64-linux-musl"
-        - "powerpc-netbsd"
-        - "riscv32-linux"
-        - "riscv32-linux-musl"
+        include:
+          # --- Linux 服务端架构 (glibc & musl) ---
+          - { target: x86_64-linux, abi: gnu }
+          - { target: x86_64-linux, abi: musl }
+          - { target: aarch64-linux, abi: gnu }
+          - { target: aarch64-linux, abi: musl }
+          - { target: riscv64-linux, abi: gnu }
+          - { target: riscv64-linux, abi: musl }
+          - { target: loongarch64-linux, abi: gnu }
+          - { target: loongarch64-linux, abi: musl }
+          - { target: riscv32-linux, abi: gnu }
+          - { target: riscv32-linux, abi: musl }
+          - { target: powerpc64le-linux, abi: gnu }
+          - { target: s390x-linux, abi: gnu }
+
+          # --- Windows 服务端架构与 ABI ---
+          - { target: x86_64-windows, abi: gnu }
+          - { target: x86_64-windows, abi: msvc }
+          - { target: aarch64-windows, abi: gnu }
+          - { target: aarch64-windows, abi: msvc }
+
+          # --- macOS / FreeBSD / NetBSD / OpenBSD ---
+          - { target: x86_64-macos, abi: none }
+          - { target: aarch64-macos, abi: none }
+          - { target: x86_64-freebsd, abi: none }
+          - { target: arm-freebsd, abi: none }
+          - { target: aarch64-freebsd, abi: none }
+          - { target: riscv64-freebsd, abi: none }
+          - { target: x86_64-netbsd, abi: none }
+          - { target: arm-netbsd, abi: none }
+          - { target: aarch64-netbsd, abi: none }
+          - { target: powerpc-netbsd, abi: none }
+          - { target: x86_64-openbsd, abi: none }
+          - { target: aarch64-openbsd, abi: none }
 
     steps:
 
@@ -53,10 +66,60 @@ jobs:
         version: "0.17.1"
 
     - name: Build
-      run: cd backend/zig-oc-ae-backend/ && zig init && zig build -Doptimize=ReleaseFast -Dtarget=${{ matrix.target }}
+      run: |
+        cd backend/zig-oc-ae-backend/
+
+        if [ "${{ matrix.abi }}" = "none" ]; then
+          TRIPLE="${{ matrix.target }}"
+        else
+          TRIPLE="${{ matrix.target }}-${{ matrix.abi }}"
+        fi
+
+        zig build -Doptimize=ReleaseFast -Dtarget="$TRIPLE"
 
     - name: Upload Build Artifact
       uses: actions/upload-artifact@v4.6.2
       with:
-        name: zig-oc-ae-backend-${{ matrix.target }}
+        name: zig-oc-ae-backend-${{ matrix.target }}-${{ matrix.abi }}
         path: "${{ github.workspace }}/backend/zig-oc-ae-backend/zig-out/bin/*"
+
+  package:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: zig-oc-ae-backend-*
+          path: downloaded-artifacts
+
+      - name: Create bundle archive
+        run: |
+          mkdir -p bundle-stage
+          shopt -s nullglob
+
+          for dir in downloaded-artifacts/zig-oc-ae-backend-*; do
+            [ -d "$dir" ] || continue
+            label="${dir#downloaded-artifacts/zig-oc-ae-backend-}"
+
+            for bin in "$dir"/*; do
+              [ -f "$bin" ] || continue
+              base="$(basename "$bin")"
+              if [[ "$base" == *.exe ]]; then
+                stem="${base%.exe}"
+                cp "$bin" "bundle-stage/${stem}-${label}.exe"
+              else
+                cp "$bin" "bundle-stage/${base}-${label}"
+              fi
+            done
+          done
+
+          ls -la bundle-stage
+          tar -czvf "zig-oc-ae-backend-bundle-${{ github.sha }}.tar.gz" -C bundle-stage .
+
+      - name: Upload bundle archive
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: zig-oc-ae-backend-bundle
+          path: "zig-oc-ae-backend-bundle-${{ github.sha }}.tar.gz"

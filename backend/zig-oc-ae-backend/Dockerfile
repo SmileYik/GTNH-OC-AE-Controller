@@ -11,7 +11,7 @@ RUN apt-get update && apt-get -y install wget xz-utils && \
     wget -O zig.tar.xz "${ZIG_URL}" && \
     tar -xf zig.tar.xz && \
     export PATH="$PATH:$(pwd)/zig-x86_64-linux-${ZIG_VERSION}" && \
-    zig init && zig build -Doptimize=ReleaseFast -Dtarget=x86_64-linux-musl && \
+    zig build -Doptimize=ReleaseFast -Dtarget=x86_64-linux-musl && \
     mkdir /app && \
     cp /build/zig-out/bin/oc_ae_backend /app/oc-ae-backend
 
