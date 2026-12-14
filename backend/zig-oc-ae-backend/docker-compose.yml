@@ -1,17 +1,15 @@
 services:
   oc-ae-backend:
-    image: ghcr.io/SmileYik/gtnh-oc-ae-controller:zig-backend
+    image: ghcr.io/smileyik/gtnh-oc-ae-controller:zig-backend
     container_name: oc-ae-backend
     restart: unless-stopped
-    ports:
-      - "16500:16500"
+    user: 1000:1000
     environment:
       TZ: Asia/Shanghai
-      OC_AE_BACKEND_CONFIG: "./data/config.json"
+      # 设置配置文件路径, 没有配置文件也没有关系, 会自动生成一个默认的配置文件模板
+      OC_AE_BACKEND_CONFIG: "/app/config/config.json"
     volumes:
+      - ./config:/app/config
       - ./data:/app/data
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    ports:
+      - "16500:16500"

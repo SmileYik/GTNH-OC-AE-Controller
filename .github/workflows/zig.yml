@@ -2,20 +2,27 @@ name: Zig CI
 
 on:
   push:
-    branches: [ "master" ]
+    branches: ["master"]
     paths:
-      - 'backend/zig-oc-ae-backend/**'
-      - '.github/**'
+      - "backend/zig-oc-ae-backend/**"
+      - ".github/workflows/zig.yml"
   pull_request:
-    branches: [ "master" ]
+    branches: ["master"]
     paths:
-      - 'backend/zig-oc-ae-backend/**'
-      - '.github/**'
+      - "backend/zig-oc-ae-backend/**"
+      - ".github/workflows/zig.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag for the draft release"
+        required: true
+        default: "v0.1.0-draft"
+
+permissions:
+  contents: read
 
 jobs:
-
   build:
-
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -54,32 +61,31 @@ jobs:
           - { target: aarch64-openbsd, abi: none }
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v5
 
-    - name: Checkout
-      uses: actions/checkout@v5
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: "0.17.1"
 
-    - name: Setup Zig
-      uses: mlugg/setup-zig@v2
-      with:
-        version: "0.17.1"
+      - name: Build
+        run: |
+          cd backend/zig-oc-ae-backend/
 
-    - name: Build
-      run: |
-        cd backend/zig-oc-ae-backend/
+          if [ "${{ matrix.abi }}" = "none" ]; then
+            TRIPLE="${{ matrix.target }}"
+          else
+            TRIPLE="${{ matrix.target }}-${{ matrix.abi }}"
+          fi
 
-        if [ "${{ matrix.abi }}" = "none" ]; then
-          TRIPLE="${{ matrix.target }}"
-        else
-          TRIPLE="${{ matrix.target }}-${{ matrix.abi }}"
-        fi
+          zig build -Doptimize=ReleaseFast -Dtarget="$TRIPLE"
 
-        zig build -Doptimize=ReleaseFast -Dtarget="$TRIPLE"
-
-    - name: Upload Build Artifact
-      uses: actions/upload-artifact@v4.6.2
-      with:
-        name: zig-oc-ae-backend-${{ matrix.target }}-${{ matrix.abi }}
-        path: "${{ github.workspace }}/backend/zig-oc-ae-backend/zig-out/bin/*"
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: zig-oc-ae-backend-${{ matrix.target }}-${{ matrix.abi }}
+          path: "${{ github.workspace }}/backend/zig-oc-ae-backend/zig-out/bin/*"
 
   package:
     needs: build
@@ -123,3 +129,63 @@ jobs:
         with:
           name: zig-oc-ae-backend-bundle
           path: "bundle-stage/**"
+
+  release-draft:
+    needs: [build]
+    if: github.event_name == 'workflow_dispatch' && !cancelled()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download per-target artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: zig-oc-ae-backend-*
+          path: per-target-raw
+
+      - name: Pack targets directly without wrapper directory
+        run: |
+          mkdir -p release-archives
+          shopt -s nullglob dotglob
+
+          for dir in per-target-raw/zig-oc-ae-backend-*; do
+            [ -d "$dir" ] || continue
+            label="${dir#per-target-raw/zig-oc-ae-backend-}"
+            archive_base="zig-oc-ae-backend-${label}"
+
+            entries=()
+            for f in "$dir"/*; do
+              [ -e "$f" ] || continue
+              name="$(basename "$f")"
+              [ "$name" = "." ] || [ "$name" = ".." ] && continue
+              entries+=("$name")
+            done
+
+            [ "${#entries[@]}" -eq 0 ] && continue
+
+            if [[ "$label" == *windows* ]]; then
+              (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/release-archives/${archive_base}.zip" "${entries[@]}")
+            else
+              tar -czf "release-archives/${archive_base}.tar.gz" -C "$dir" "${entries[@]}"
+            fi
+          done
+
+          # 验证归档内部结构（不应包含目录前缀）
+          for a in release-archives/*.zip; do
+            echo "=== $a ==="
+            unzip -l "$a"
+          done
+          for a in release-archives/*.tar.gz; do
+            echo "=== $a ==="
+            tar -tzf "$a"
+          done
+
+      - name: Create Draft Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: "Zig Backend ${{ inputs.tag }}"
+          draft: true
+          prerelease: false
+          files: |
+            release-archives/*

@@ -5,12 +5,12 @@ on:
     branches: [ "master" ]
     paths:
       - 'backend/zig-oc-ae-backend/**'
-      - '.github/**'
+      - '.github/workflows/docker-image.yml'
   pull_request:
     branches: [ "master" ]
     paths:
       - 'backend/zig-oc-ae-backend/**'
-      - '.github/**'
+      - '.github/workflows/docker-image.yml'
     
 permissions:
   contents: read

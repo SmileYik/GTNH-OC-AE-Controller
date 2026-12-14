@@ -2,6 +2,8 @@
 
 该程序能够在 GTNH 原版包中实现网页端控制AE网络中物品的合成以及查看网络中的物品和流体。
 
+QQ交流群: [1095592535](https://qun.qq.com/universal-share/share?ac=1&authKey=7yNXlRj3wFl3WHkI1yAGoUD1i5Ffehj1j1s5gDx987Wv9%2FoDR81m%2FMt9LS%2BVpgZE&busi_data=eyJncm91cENvZGUiOiIxMDk1NTkyNTM1IiwidG9rZW4iOiIvUi9tdlZZSGQxTUd3ZjBNQnlyZVA4cjA0a2RhbEp3RlJHcVkrS3pLbmV1K1lJOTN2SFJMVk5UcnFTREF1RzlWIiwidWluIjoiMjQ2Njk0MTQ0NiJ9&data=E8GYMKead0W6AbgO3KfSoZc6khUmVM61GaFcT90JRpWV5CTuizw1R6TAlphcCjHRhYkUP4VPZOKx7Co4gvfN7w&svctype=4&tempid=h5_group_info)
+
 ## 目录
 
 - [OC-AE](#oc-ae)
