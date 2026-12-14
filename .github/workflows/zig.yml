@@ -107,6 +107,9 @@ jobs:
               if [[ "$base" == *.exe ]]; then
                 stem="${base%.exe}"
                 cp "$bin" "bundle-stage/${stem}-${label}.exe"
+              elif [[ "$base" == *.pdb ]]; then
+                stem="${base%.pdb}"
+                cp "$bin" "bundle-stage/${stem}-${label}.pdb"
               else
                 cp "$bin" "bundle-stage/${base}-${label}"
               fi
@@ -114,10 +117,9 @@ jobs:
           done
 
           ls -la bundle-stage
-          tar -czvf "zig-oc-ae-backend-bundle-${{ github.sha }}.tar.gz" -C bundle-stage .
 
       - name: Upload bundle archive
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v4
         with:
           name: zig-oc-ae-backend-bundle
-          path: "zig-oc-ae-backend-bundle-${{ github.sha }}.tar.gz"
+          path: "bundle-stage/**"
