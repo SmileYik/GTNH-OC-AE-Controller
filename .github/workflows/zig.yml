@@ -37,9 +37,7 @@ jobs:
 
           # --- Windows 服务端架构与 ABI ---
           - { target: x86_64-windows, abi: gnu }
-          - { target: x86_64-windows, abi: msvc }
           - { target: aarch64-windows, abi: gnu }
-          - { target: aarch64-windows, abi: msvc }
 
           # --- macOS / FreeBSD / NetBSD / OpenBSD ---
           - { target: x86_64-macos, abi: none }
