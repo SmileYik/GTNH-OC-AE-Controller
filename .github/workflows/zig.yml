@@ -1,0 +1,60 @@
+name: Zig CI
+
+on:
+  push:
+    branches: [ "master" ]
+    paths:
+      - 'backend/zig-oc-ae-backend/**'
+  pull_request:
+    branches: [ "master" ]
+    paths:
+      - 'backend/zig-oc-ae-backend/**'
+
+jobs:
+
+  build:
+
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: 
+        - "x86_64-linux"
+        - "x86_64-linux-musl"
+        - "x86_64-macos"
+        - "x86_64-freebsd"
+        - "x86_64-netbsd"
+        - "arm-freebsd"
+        - "arm-netbsd"
+        - "aarch64-linux"
+        - "aarch64-linux-musl"
+        - "aarch64-macos"
+        - "aarch64-freebsd"
+        - "aarch64-netbsd"
+        - "riscv64-linux"
+        - "riscv64-linux-musl"
+        - "riscv64-freebsd"
+        - "loongarch64-linux"
+        - "loongarch64-linux-musl"
+        - "powerpc-freebsd"
+        - "powerpc-netbsd"
+        - "riscv32-linux"
+        - "riscv32-linux-musl"
+
+    steps:
+
+    - name: Checkout
+      uses: actions/checkout@v5
+
+    - name: Setup Zig
+      uses: mlugg/setup-zig@v2
+      with:
+        version: "0.17.1"
+
+    - name: Build
+      run: cd backend/zig-oc-ae-backend/ && zig init && zig build -Doptimize=ReleaseFast -Dtarget=${{ matrix.target }}
+
+    - name: Upload Build Artifact
+      uses: actions/upload-artifact@v4.6.2
+      with:
+        name: zig-oc-ae-backend-${{ matrix.target }}
+        path: "${{ github.workspace }}/backend/zig-oc-ae-backend/zig-out/bin/*"

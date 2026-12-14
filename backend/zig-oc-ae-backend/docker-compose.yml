@@ -1,0 +1,17 @@
+services:
+  oc-ae-backend:
+    image: ghcr.io/SmileYik/gtnh-oc-ae-controller:zig-backend
+    container_name: oc-ae-backend
+    restart: unless-stopped
+    ports:
+      - "16500:16500"
+    environment:
+      TZ: Asia/Shanghai
+      OC_AE_BACKEND_CONFIG: "./data/config.json"
+    volumes:
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
