@@ -5,10 +5,12 @@ on:
     branches: [ "master" ]
     paths:
       - 'backend/zig-oc-ae-backend/**'
+      - '.github/**'
   pull_request:
     branches: [ "master" ]
     paths:
       - 'backend/zig-oc-ae-backend/**'
+      - '.github/**'
     
 permissions:
   contents: read
