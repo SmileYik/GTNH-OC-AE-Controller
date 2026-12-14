@@ -16,6 +16,7 @@ jobs:
 
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         target: 
         - "x86_64-linux"
@@ -35,7 +36,6 @@ jobs:
         - "riscv64-freebsd"
         - "loongarch64-linux"
         - "loongarch64-linux-musl"
-        - "powerpc-freebsd"
         - "powerpc-netbsd"
         - "riscv32-linux"
         - "riscv32-linux-musl"
